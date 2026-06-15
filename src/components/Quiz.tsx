@@ -1,22 +1,32 @@
 'use client';
 
 import React, { useState } from 'react';
-import { questions } from '../data/questions';
-import { CheckCircle2, XCircle, ArrowRight, RotateCcw, Heart, Sparkles } from 'lucide-react';
+import { questions, Question } from '../data/questions';
+import { CheckCircle2, XCircle, ArrowRight, RotateCcw, Heart, Sparkles, BookOpen, Stethoscope, Microscope } from 'lucide-react';
 
 export default function Quiz() {
-  const [hasStarted, setHasStarted] = useState(false);
+  const [selectedDifficulty, setSelectedDifficulty] = useState<'Básico' | 'Intermediário' | 'Avançado' | null>(null);
+  const [filteredQuestions, setFilteredQuestions] = useState<Question[]>([]);
+  
   const [currentIndex, setCurrentIndex] = useState(0);
   const [score, setScore] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [showExplanation, setShowExplanation] = useState(false);
   const [isFinished, setIsFinished] = useState(false);
 
-  const question = questions[currentIndex];
-  const totalQuestions = questions.length;
+  const totalQuestions = filteredQuestions.length;
+  const question = filteredQuestions[currentIndex];
 
-  const handleStart = () => {
-    setHasStarted(true);
+  const handleStart = (difficulty: 'Básico' | 'Intermediário' | 'Avançado') => {
+    // Randomize slightly or just filter by difficulty
+    const qList = questions.filter(q => q.difficulty === difficulty);
+    setFilteredQuestions(qList);
+    setSelectedDifficulty(difficulty);
+    setCurrentIndex(0);
+    setScore(0);
+    setSelectedAnswer(null);
+    setShowExplanation(false);
+    setIsFinished(false);
   };
 
   const handleSelectAnswer = (answer: string) => {
@@ -41,37 +51,56 @@ export default function Quiz() {
   };
 
   const handleRestart = () => {
-    setCurrentIndex(0);
-    setScore(0);
-    setSelectedAnswer(null);
-    setShowExplanation(false);
-    setIsFinished(true);
-    setTimeout(() => setIsFinished(false), 50);
+    setSelectedDifficulty(null);
+    setIsFinished(false);
   };
 
-  if (!hasStarted) {
+  // TELA INICIAL: Escolha do Nível
+  if (!selectedDifficulty) {
     return (
       <div className="w-full max-w-2xl mx-auto glass-panel rounded-3xl p-8 md:p-12 text-center animate-slide-up relative overflow-hidden border-pink-500/30">
         <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-pink-400 to-rose-400" />
         <h2 className="text-3xl md:text-4xl font-semibold mb-6 text-white">
           Pronta para arrasar em Bioquímica, meu amor?
         </h2>
-        <p className="text-lg md:text-xl text-slate-300 mb-10 leading-relaxed">
+        <p className="text-lg md:text-xl text-slate-300 mb-8 leading-relaxed">
           Preparei esse quiz com todo o carinho do mundo para te ajudar na sua revisão. 
-          Sei o quanto você se esforça e tenho certeza absoluta que você vai gabaritar essa prova! 
-          Respire fundo, confie em você, e vamos lá! ✨
+          Selecione o nível de hoje. Tem até casos clínicos para você treinar! ✨
         </p>
-        <button
-          onClick={handleStart}
-          className="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-400 hover:to-rose-400 text-white font-bold text-lg py-4 px-10 rounded-full transition-all duration-300 shadow-[0_0_20px_rgba(244,63,94,0.4)] hover:shadow-[0_0_30px_rgba(244,63,94,0.6)] hover:-translate-y-1 w-full sm:w-auto"
-        >
-          <Sparkles className="w-5 h-5" />
-          Começar Agora!
-        </button>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <button
+            onClick={() => handleStart('Básico')}
+            className="flex flex-col items-center justify-center p-6 bg-slate-800/50 hover:bg-slate-700/60 border border-emerald-500/30 hover:border-emerald-500/60 rounded-2xl transition-all hover:-translate-y-1 hover:shadow-[0_0_20px_rgba(16,185,129,0.3)]"
+          >
+            <BookOpen className="w-10 h-10 text-emerald-400 mb-3" />
+            <span className="font-bold text-white text-lg mb-1">Básico</span>
+            <span className="text-xs text-slate-400">Conceitos Essenciais</span>
+          </button>
+
+          <button
+            onClick={() => handleStart('Intermediário')}
+            className="flex flex-col items-center justify-center p-6 bg-slate-800/50 hover:bg-slate-700/60 border border-blue-500/30 hover:border-blue-500/60 rounded-2xl transition-all hover:-translate-y-1 hover:shadow-[0_0_20px_rgba(59,130,246,0.3)]"
+          >
+            <Microscope className="w-10 h-10 text-blue-400 mb-3" />
+            <span className="font-bold text-white text-lg mb-1">Intermediário</span>
+            <span className="text-xs text-slate-400">Aplicações Reais</span>
+          </button>
+
+          <button
+            onClick={() => handleStart('Avançado')}
+            className="flex flex-col items-center justify-center p-6 bg-slate-800/50 hover:bg-slate-700/60 border border-purple-500/30 hover:border-purple-500/60 rounded-2xl transition-all hover:-translate-y-1 hover:shadow-[0_0_20px_rgba(168,85,247,0.3)] relative overflow-hidden"
+          >
+            <Stethoscope className="w-10 h-10 text-purple-400 mb-3" />
+            <span className="font-bold text-white text-lg mb-1">Avançado</span>
+            <span className="text-xs text-purple-300 font-semibold bg-purple-500/20 px-2 py-1 rounded-full mt-1">Casos Clínicos</span>
+          </button>
+        </div>
       </div>
     );
   }
 
+  // TELA FINAL
   if (isFinished) {
     const percentage = Math.round((score / totalQuestions) * 100);
     let feedbackMessage = '';
@@ -107,17 +136,20 @@ export default function Quiz() {
           className="inline-flex items-center gap-2 bg-slate-700 hover:bg-slate-600 text-white font-semibold py-4 px-8 rounded-full transition-all duration-300 hover:shadow-[0_0_15px_rgba(255,255,255,0.1)]"
         >
           <RotateCcw className="w-5 h-5" />
-          Tentar Novamente
+          Voltar aos Níveis
         </button>
       </div>
     );
   }
 
+  // TELA DO QUIZ (PERGUNTAS)
+  if (!question) return null; // Safe guard
+
   return (
     <div className="w-full max-w-3xl mx-auto animate-fade-in">
       <div className="flex justify-between items-end mb-6 px-2">
         <div>
-          <span className="inline-block py-1 px-3 rounded-full bg-pink-500/20 text-pink-300 text-xs font-semibold mb-2 border border-pink-500/30">
+          <span className="inline-flex items-center gap-2 py-1 px-3 rounded-full bg-pink-500/20 text-pink-300 text-xs font-semibold mb-2 border border-pink-500/30">
             {question.section} • Nível {question.difficulty}
           </span>
           <h2 className="text-slate-400 font-medium">Questão {currentIndex + 1} de {totalQuestions}</h2>
@@ -136,7 +168,7 @@ export default function Quiz() {
       </div>
 
       <div className="glass-panel rounded-3xl p-6 md:p-10 mb-6 relative border-pink-500/10 hover:border-pink-500/20 transition-colors">
-        <h3 className="text-2xl font-medium text-white mb-8 leading-snug">
+        <h3 className="text-2xl font-medium text-white mb-8 leading-relaxed">
           {question.text}
         </h3>
 
@@ -178,7 +210,7 @@ export default function Quiz() {
       {showExplanation && (
         <div className="glass-panel rounded-3xl p-6 md:p-8 animate-slide-up border-t-4 border-t-pink-500">
           <div className="flex items-start gap-4">
-            <div className="p-3 bg-pink-500/20 rounded-xl">
+            <div className="p-3 bg-pink-500/20 rounded-xl mt-1">
               <Sparkles className="w-6 h-6 text-pink-400" />
             </div>
             <div className="flex-1">
